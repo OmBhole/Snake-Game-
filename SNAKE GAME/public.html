@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Snake.io Dashboard & Game</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { margin: 0; background: #0a0a0a; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; overflow: hidden; }
+        #header { background: #1a1a1a; padding: 15px; border-bottom: 3px solid #ffd700; display: flex; justify-content: space-around; align-items: center; }
+        .stat-box { font-size: 18px; }
+        .highlight { color: #00ff00; font-weight: bold; }
+        canvas { background: #000; border: 5px solid #333; margin-top: 20px; box-shadow: 0 0 20px rgba(0,255,0,0.1); cursor: none; }
+        #ad-space { width: 728px; height: 90px; background: #111; margin: 10px auto; border: 1px dashed #444; line-height: 90px; color: #666; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <div class="stat-box">Online: <span id="online" class="highlight">0</span></div>
+        <div class="stat-box">Total Visitors: <span id="total" class="highlight">0</span></div>
+        <div class="stat-box" style="color: #ffd700;">Est. Revenue: <span id="money">₹0.00</span></div>
+    </div>
+
+    <div id="ad-space">GOOGLE ADSENSE CODE YAHAN DAALNA</div>
+
+    <canvas id="gameBoard" width="800" height="450"></canvas>
+
+    <script>
+        const socket = io();
+        const canvas = document.getElementById('gameBoard');
+        const ctx = canvas.getContext('2d');
+        let myId = null;
+
+        socket.on('connect', () => { myId = socket.id; });
+
+        // Mouse move se control
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            socket.emit('move', { x: e.clientX - rect.left, y: e.clientY - rect.top });
+        });
+
+        socket.on('gameState', (data) => {
+            // Update Admin Dashboard
+            document.getElementById('online').innerText = data.stats.onlineNow;
+            document.getElementById('total').innerText = data.stats.totalVisits;
+            document.getElementById('money').innerText = "₹" + (data.stats.totalVisits * 0.15).toFixed(2);
+
+            // Clear and Draw
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw Food
+            ctx.fillStyle = "#ff4d4d";
+            ctx.beginPath(); ctx.arc(data.food.x, data.food.y, 8, 0, Math.PI*2); ctx.fill();
+
+            // Draw Players
+            for (let id in data.players) {
+                let p = data.players[id];
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, Math.PI*2); ctx.fill();
+                
+                ctx.fillStyle = "white";
+                ctx.font = "12px Arial";
+                ctx.fillText(id === myId ? "YOU" : "PLAYER", p.x - 20, p.y - 25);
+            }
+        });
+    </script>
+</body>
+</html>
